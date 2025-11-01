@@ -1,0 +1,22 @@
+# MLX 超快版本依赖
+# 专为 Apple Silicon 优化
+
+# MLX Whisper（GPU 加速）
+mlx-whisper
+
+# 音频处理
+sounddevice
+soundfile
+numpy
+scipy
+
+# macOS 菜单栏应用
+rumps
+pyobjc-framework-Cocoa
+pyobjc-framework-ApplicationServices
+
+# 剪贴板管理
+pyperclip
+
+# 配置文件
+pyyaml
