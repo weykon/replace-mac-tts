@@ -39,6 +39,7 @@ class VoiceApp(rumps.App):
         # 录音状态
         self.is_recording = False
         self.should_stop = False
+        self.recording_start_time = 0  # 錄音開始時間
 
         # 全局快捷键（Ctrl+Space）
         self.hotkey = GlobalHotkey(callback=self.toggle_recording)
@@ -64,6 +65,14 @@ class VoiceApp(rumps.App):
             print(f"⚠️  快捷键启动失败: {e}")
             print("   请在 系统设置 -> 隐私与安全性 -> 辅助功能 中授权")
 
+    @rumps.timer(0.5)
+    def update_recording_timer(self, _):
+        """更新錄音計時顯示（每 0.5 秒執行一次）"""
+        if self.is_recording and self.recording_start_time > 0:
+            elapsed = int(time.time() - self.recording_start_time)
+            max_duration = int(self.recorder.max_duration)
+            self.record_button.title = f"⏹ 停止 ({elapsed}秒/{max_duration}秒)"
+
     def toggle_recording(self, _=None):
         """切换录音状态（支持菜单和快捷键调用）"""
         if self.is_recording:
@@ -79,6 +88,7 @@ class VoiceApp(rumps.App):
         print("\n🎤 开始录音...")
         self.is_recording = True
         self.should_stop = False
+        self.recording_start_time = time.time()  # 記錄開始時間
 
         # 更新菜单
         self.record_button.title = "⏹ 停止录音"
@@ -94,6 +104,7 @@ class VoiceApp(rumps.App):
         print("⏹ 手动停止")
         self.should_stop = True
         self.is_recording = False
+        self.recording_start_time = 0  # 重置計時
         self.record_button.title = "开始录音"
 
     def _recording_worker(self):
@@ -135,6 +146,7 @@ class VoiceApp(rumps.App):
 
         finally:
             self.is_recording = False
+            self.recording_start_time = 0  # 重置計時
             self.record_button.title = "开始录音"
 
     def _record_with_manual_stop(self):
@@ -144,7 +156,6 @@ class VoiceApp(rumps.App):
         frames = []
         silence_frames = 0
         silence_threshold_frames = int(self.recorder.silence_duration * self.recorder.sample_rate / 1024)
-        last_update_time = 0  # 上次更新菜单时间
 
         def audio_callback(indata, frame_count, time_info, status):
             if self.should_stop:
@@ -162,13 +173,7 @@ class VoiceApp(rumps.App):
                 while not self.should_stop:
                     time.sleep(0.1)
 
-                    current_time = time.time()
-                    elapsed = current_time - start_time
-
-                    # 每 0.5 秒更新一次菜单显示
-                    if current_time - last_update_time >= 0.5:
-                        self.record_button.title = f"⏹ 停止 ({int(elapsed)}秒/{self.recorder.max_duration}秒)"
-                        last_update_time = current_time
+                    elapsed = time.time() - start_time
 
                     # 超时检测
                     if elapsed > self.recorder.max_duration:
