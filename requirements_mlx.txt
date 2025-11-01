@@ -18,5 +18,8 @@ pyobjc-framework-ApplicationServices
 # 剪贴板管理
 pyperclip
 
+# 全局快捷键
+pynput
+
 # 配置文件
 pyyaml

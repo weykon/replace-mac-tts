@@ -9,6 +9,7 @@ import rumps
 import threading
 from stt_engine_mlx import STTEngine  # 使用 MLX 引擎
 from audio_recorder import AudioRecorder
+from global_hotkey import GlobalHotkey  # 全局快捷键
 import pyperclip
 import subprocess
 import time
@@ -24,7 +25,7 @@ class VoiceApp(rumps.App):
         print("⚡ Apple Silicon GPU 加速版本")
         print("正在加载模型...")
 
-        self.stt = STTEngine(model_size="small", language="zh")
+        self.stt = STTEngine(model_size="medium", language="zh")
         self.stt.load_model()
 
         self.recorder = AudioRecorder(
@@ -39,7 +40,14 @@ class VoiceApp(rumps.App):
         self.is_recording = False
         self.should_stop = False
 
+        # 全局快捷键
+        self.hotkey = GlobalHotkey(
+            hotkey_combo='<cmd>+<shift>+space',
+            callback=self.toggle_recording
+        )
+
         print("✓ 准备就绪！（GPU 加速）")
+        print("⌨️  全局快捷键: Cmd+Shift+Space")
 
         # 创建菜单项
         self.record_button = rumps.MenuItem("开始录音", callback=self.toggle_recording)
@@ -48,11 +56,19 @@ class VoiceApp(rumps.App):
         self.menu = [
             self.record_button,
             rumps.separator,
-            rumps.MenuItem("💡 再次点击停止", callback=None),
+            rumps.MenuItem("⌨️  Cmd+Shift+Space", callback=None),
+            rumps.MenuItem("💡 再次点击/按键停止", callback=None),
         ]
 
-    def toggle_recording(self, _):
-        """切换录音状态"""
+        # 启动全局快捷键
+        try:
+            self.hotkey.start()
+        except Exception as e:
+            print(f"⚠️  快捷键启动失败: {e}")
+            print("   请在 系统设置 -> 隐私与安全性 -> 辅助功能 中授权")
+
+    def toggle_recording(self, _=None):
+        """切换录音状态（支持菜单和快捷键调用）"""
         if self.is_recording:
             self.stop_recording()
         else:
@@ -131,6 +147,7 @@ class VoiceApp(rumps.App):
         frames = []
         silence_frames = 0
         silence_threshold_frames = int(self.recorder.silence_duration * self.recorder.sample_rate / 1024)
+        last_update_time = 0  # 上次更新菜单时间
 
         def audio_callback(indata, frame_count, time_info, status):
             if self.should_stop:
@@ -148,8 +165,16 @@ class VoiceApp(rumps.App):
                 while not self.should_stop:
                     time.sleep(0.1)
 
+                    current_time = time.time()
+                    elapsed = current_time - start_time
+
+                    # 每 0.5 秒更新一次菜单显示
+                    if current_time - last_update_time >= 0.5:
+                        self.record_button.title = f"⏹ 停止 ({int(elapsed)}秒/{self.recorder.max_duration}秒)"
+                        last_update_time = current_time
+
                     # 超时检测
-                    if time.time() - start_time > self.recorder.max_duration:
+                    if elapsed > self.recorder.max_duration:
                         print("⏰ 达到最大录音时长")
                         break
 
@@ -176,11 +201,17 @@ class VoiceApp(rumps.App):
 
 if __name__ == '__main__':
     print("=" * 60)
-    print("⚡ 粤语语音输入 - MLX 超快版本")
+    print("⚡ 粤语语音输入 - MLX 超快版本 (Medium 模型)")
     print("=" * 60)
     print("✨ Apple Silicon GPU 加速")
-    print("⚡ 识别速度提升 5-10 倍")
-    print("💡 再次点击菜单停止录音")
+    print("🎯 使用 Medium 模型 - 更高准确度")
+    print("⏱️  录音时显示计时")
+    print("⌨️  全局快捷键: Cmd+Shift+Space")
+    print("💡 再次点击菜单/按键停止录音")
+    print("=" * 60)
+    print()
+    print("⚠️  首次使用需要授权辅助功能权限：")
+    print("   系统设置 -> 隐私与安全性 -> 辅助功能")
     print("=" * 60)
 
     app = VoiceApp()
