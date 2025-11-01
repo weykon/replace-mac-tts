@@ -40,6 +40,7 @@ class VoiceApp(rumps.App):
         self.is_recording = False
         self.should_stop = False
         self.recording_start_time = 0  # 錄音開始時間
+        self.continuous_mode = True  # 連續錄音模式（默認開啟）
 
         # 全局快捷键（Ctrl+Space）
         self.hotkey = GlobalHotkey(callback=self.toggle_recording)
@@ -49,11 +50,16 @@ class VoiceApp(rumps.App):
 
         # 创建菜单项
         self.record_button = rumps.MenuItem("开始录音", callback=self.toggle_recording)
+        self.continuous_toggle = rumps.MenuItem(
+            "✅ 連續錄音模式",
+            callback=self.toggle_continuous_mode
+        )
 
         # 创建菜单
         self.menu = [
             self.record_button,
             rumps.separator,
+            self.continuous_toggle,
             rumps.MenuItem("⌨️  Ctrl+Space", callback=None),
             rumps.MenuItem("💡 再次点击/按键停止", callback=None),
         ]
@@ -71,7 +77,22 @@ class VoiceApp(rumps.App):
         if self.is_recording and self.recording_start_time > 0:
             elapsed = int(time.time() - self.recording_start_time)
             max_duration = int(self.recorder.max_duration)
-            self.record_button.title = f"⏹ 停止 ({elapsed}秒/{max_duration}秒)"
+            # 顯示在圖標上
+            self.title = f"⏱️ {elapsed}秒"
+            self.record_button.title = f"⏹ 停止錄音"
+        else:
+            # 沒有錄音時顯示閃電圖標
+            self.title = "⚡"
+
+    def toggle_continuous_mode(self, sender):
+        """切換連續錄音模式"""
+        self.continuous_mode = not self.continuous_mode
+        if self.continuous_mode:
+            sender.title = "✅ 連續錄音模式"
+            print("✅ 連續錄音模式已開啟 - 接近最大時長時自動識別並繼續")
+        else:
+            sender.title = "⬜ 連續錄音模式"
+            print("⬜ 連續錄音模式已關閉")
 
     def toggle_recording(self, _=None):
         """切换录音状态（支持菜单和快捷键调用）"""
@@ -111,11 +132,12 @@ class VoiceApp(rumps.App):
         """录音工作线程"""
         try:
             # 录音
-            audio_data = self._record_with_manual_stop()
+            audio_data, reason = self._record_with_manual_stop()
 
             if audio_data is None or len(audio_data) == 0:
                 print("❌ 没有录到音频")
                 self.is_recording = False
+                self.recording_start_time = 0
                 self.record_button.title = "开始录音"
                 return
 
@@ -129,8 +151,15 @@ class VoiceApp(rumps.App):
 
             if not text:
                 print("❌ 识别失败")
-                self.is_recording = False
-                self.record_button.title = "开始录音"
+                # 連續模式下即使識別失敗也繼續
+                if self.continuous_mode and reason == "max_duration":
+                    print("🔄 連續模式 - 繼續錄音...")
+                    self.recording_start_time = time.time()
+                    threading.Thread(target=self._recording_worker, daemon=True).start()
+                else:
+                    self.is_recording = False
+                    self.recording_start_time = 0
+                    self.record_button.title = "开始录音"
                 return
 
             print(f"✓ 识别结果: {text}")
@@ -141,21 +170,30 @@ class VoiceApp(rumps.App):
 
             print(f"✓ 已粘贴")
 
+            # 如果是連續模式且因為達到最大時長而停止，則繼續錄音
+            if self.continuous_mode and reason == "max_duration" and not self.should_stop:
+                print("🔄 連續模式 - 繼續錄音...")
+                self.recording_start_time = time.time()
+                threading.Thread(target=self._recording_worker, daemon=True).start()
+            else:
+                self.is_recording = False
+                self.recording_start_time = 0
+                self.record_button.title = "开始录音"
+
         except Exception as e:
             print(f"❌ 错误: {e}")
-
-        finally:
             self.is_recording = False
-            self.recording_start_time = 0  # 重置計時
+            self.recording_start_time = 0
             self.record_button.title = "开始录音"
 
     def _record_with_manual_stop(self):
-        """支持手动停止的录音"""
+        """支持手动停止的录音，返回 (audio_data, reason)"""
         print("🎙️  录音中... (说话或再次点击停止)")
 
         frames = []
         silence_frames = 0
         silence_threshold_frames = int(self.recorder.silence_duration * self.recorder.sample_rate / 1024)
+        stop_reason = "manual"  # 默認是手動停止
 
         def audio_callback(indata, frame_count, time_info, status):
             if self.should_stop:
@@ -178,6 +216,7 @@ class VoiceApp(rumps.App):
                     # 超时检测
                     if elapsed > self.recorder.max_duration:
                         print("⏰ 达到最大录音时长")
+                        stop_reason = "max_duration"
                         break
 
                     # 静音检测
@@ -187,19 +226,20 @@ class VoiceApp(rumps.App):
                             silence_frames += 1
                             if silence_frames > silence_threshold_frames:
                                 print("🔇 检测到静音")
+                                stop_reason = "silence"
                                 break
                         else:
                             silence_frames = 0
 
         except Exception as e:
             print(f"录音错误: {e}")
-            return None
+            return None, "error"
 
         if not frames:
-            return None
+            return None, stop_reason
 
         audio_data = np.concatenate(frames, axis=0)
-        return audio_data
+        return audio_data, stop_reason
 
 if __name__ == '__main__':
     print("=" * 60)
@@ -207,8 +247,9 @@ if __name__ == '__main__':
     print("=" * 60)
     print("✨ Apple Silicon GPU 加速")
     print("🎯 使用 Medium 模型 - 更高准确度")
-    print("⏱️  录音时显示计时")
+    print("⏱️  錄音計時顯示在菜單欄圖標上")
     print("⌨️  全局快捷键: Ctrl+Space （簡單易按）")
+    print("🔄 連續錄音模式 - 達到最大時長自動識別並繼續")
     print("💡 再次点击菜单/按键停止录音")
     print("=" * 60)
     print()
