@@ -41,9 +41,12 @@ class VoiceApp(rumps.App):
 
         print("✓ 准备就绪！（GPU 加速）")
 
+        # 创建菜单项
+        self.record_button = rumps.MenuItem("开始录音", callback=self.toggle_recording)
+
         # 创建菜单
         self.menu = [
-            rumps.MenuItem("开始录音", callback=self.toggle_recording),
+            self.record_button,
             rumps.separator,
             rumps.MenuItem("💡 再次点击停止", callback=None),
         ]
@@ -65,7 +68,7 @@ class VoiceApp(rumps.App):
         self.should_stop = False
 
         # 更新菜单
-        self.menu["开始录音"].title = "⏹ 停止录音"
+        self.record_button.title = "⏹ 停止录音"
 
         # 在后台线程录音
         threading.Thread(target=self._recording_worker, daemon=True).start()
@@ -78,7 +81,7 @@ class VoiceApp(rumps.App):
         print("⏹ 手动停止")
         self.should_stop = True
         self.is_recording = False
-        self.menu["⏹ 停止录音"].title = "开始录音"
+        self.record_button.title = "开始录音"
 
     def _recording_worker(self):
         """录音工作线程"""
@@ -89,7 +92,7 @@ class VoiceApp(rumps.App):
             if audio_data is None or len(audio_data) == 0:
                 print("❌ 没有录到音频")
                 self.is_recording = False
-                self.menu["⏹ 停止录音"].title = "开始录音"
+                self.record_button.title = "开始录音"
                 return
 
             print("⚡ 正在识别（GPU 加速）...")
@@ -103,7 +106,7 @@ class VoiceApp(rumps.App):
             if not text:
                 print("❌ 识别失败")
                 self.is_recording = False
-                self.menu["⏹ 停止录音"].title = "开始录音"
+                self.record_button.title = "开始录音"
                 return
 
             print(f"✓ 识别结果: {text}")
@@ -119,7 +122,7 @@ class VoiceApp(rumps.App):
 
         finally:
             self.is_recording = False
-            self.menu["⏹ 停止录音"].title = "开始录音"
+            self.record_button.title = "开始录音"
 
     def _record_with_manual_stop(self):
         """支持手动停止的录音"""

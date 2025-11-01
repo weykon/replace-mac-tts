@@ -42,9 +42,9 @@ class STTEngine:
             logger.info(f"正在加载 MLX Whisper {self.model_size} 模型...")
             logger.info("✨ 使用 Apple Silicon GPU 加速")
 
-            # MLX Whisper 会自动下载和缓存模型
-            # 模型名称格式：mlx-community/whisper-{size}
-            self.model = f"mlx-community/whisper-{self.model_size}"
+            # MLX Whisper 直接使用模型大小
+            # 会自动从 HuggingFace 下载
+            self.model = self.model_size  # 直接使用 "small", "medium" 等
             self.mlx_whisper = mlx_whisper
 
             logger.info("✓ 模型加载成功")
