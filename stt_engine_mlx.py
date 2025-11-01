@@ -77,6 +77,8 @@ class STTEngine:
                 str(audio_path),
                 path_or_hf_repo=self.model,
                 language=self.language,
+                task="transcribe",  # 使用轉錄模式而非翻譯
+                word_timestamps=False,  # 不需要詞級時間戳
             )
 
             text = result["text"].strip()
@@ -134,6 +136,8 @@ class STTEngine:
                     tmp_path,
                     path_or_hf_repo=self.model,
                     language=self.language,
+                    task="transcribe",  # 使用轉錄模式而非翻譯
+                    word_timestamps=False,
                 )
 
                 text = result["text"].strip()
