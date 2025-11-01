@@ -42,12 +42,12 @@ class VoiceApp(rumps.App):
 
         # 全局快捷键
         self.hotkey = GlobalHotkey(
-            hotkey_combo='<cmd>+<shift>+space',
+            hotkey_combo='<ctrl>+space',
             callback=self.toggle_recording
         )
 
         print("✓ 准备就绪！（GPU 加速）")
-        print("⌨️  全局快捷键: Cmd+Shift+Space")
+        print("⌨️  全局快捷键: Ctrl+Space")
 
         # 创建菜单项
         self.record_button = rumps.MenuItem("开始录音", callback=self.toggle_recording)
@@ -56,7 +56,7 @@ class VoiceApp(rumps.App):
         self.menu = [
             self.record_button,
             rumps.separator,
-            rumps.MenuItem("⌨️  Cmd+Shift+Space", callback=None),
+            rumps.MenuItem("⌨️  Ctrl+Space", callback=None),
             rumps.MenuItem("💡 再次点击/按键停止", callback=None),
         ]
 
@@ -206,7 +206,7 @@ if __name__ == '__main__':
     print("✨ Apple Silicon GPU 加速")
     print("🎯 使用 Medium 模型 - 更高准确度")
     print("⏱️  录音时显示计时")
-    print("⌨️  全局快捷键: Cmd+Shift+Space")
+    print("⌨️  全局快捷键: Ctrl+Space （簡單易按）")
     print("💡 再次点击菜单/按键停止录音")
     print("=" * 60)
     print()
