@@ -43,8 +43,8 @@ class STTEngine:
             logger.info("✨ 使用 Apple Silicon GPU 加速")
 
             # MLX Whisper 使用 HuggingFace 仓库路径
-            # 格式：mlx-community/whisper-{size}
-            model_repo = f"mlx-community/whisper-{self.model_size}"
+            # 格式：mlx-community/whisper-{size}-mlx
+            model_repo = f"mlx-community/whisper-{self.model_size}-mlx"
             self.model = model_repo
             self.mlx_whisper = mlx_whisper
 
