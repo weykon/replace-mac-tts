@@ -9,7 +9,7 @@ import rumps
 import threading
 from stt_engine_mlx import STTEngine  # 使用 MLX 引擎
 from audio_recorder import AudioRecorder
-from global_hotkey import GlobalHotkey  # 全局快捷键
+from global_hotkey_simple import GlobalHotkey  # 全局快捷键（簡化版）
 import pyperclip
 import subprocess
 import time
@@ -40,11 +40,8 @@ class VoiceApp(rumps.App):
         self.is_recording = False
         self.should_stop = False
 
-        # 全局快捷键
-        self.hotkey = GlobalHotkey(
-            hotkey_combo='<ctrl>+space',
-            callback=self.toggle_recording
-        )
+        # 全局快捷键（Ctrl+Space）
+        self.hotkey = GlobalHotkey(callback=self.toggle_recording)
 
         print("✓ 准备就绪！（GPU 加速）")
         print("⌨️  全局快捷键: Ctrl+Space")
