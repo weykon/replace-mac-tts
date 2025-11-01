@@ -1,0 +1,28 @@
+# 简化配置文件 - 语音输入工具
+# 只保留核心功能，去除所有打包相关配置
+
+model:
+  size: small              # 模型大小: tiny/base/small/medium/large (推荐small平衡速度和准确度)
+  language: zh             # 默认语言: zh/en/ja/ko/es/fr
+  fp16: true               # 使用半精度（节省内存）
+
+audio:
+  sample_rate: 16000       # 采样率
+  channels: 1              # 声道数
+  max_duration: 30         # 最长录音时长（秒）
+  silence_threshold: 0.01  # 静音阈值
+  silence_duration: 2.0    # 静音判定时长（秒）
+
+output:
+  auto_paste: true         # 自动粘贴识别结果
+  copy_to_clipboard: true  # 复制到剪贴板
+  save_history: true       # 保存识别历史
+  history_file: null       # 历史文件路径（null=默认位置）
+
+ui:
+  show_notifications: true       # 显示系统通知
+  show_recording_window: true    # 显示悬浮录音窗口
+
+hotkey:
+  modifiers: [cmd, shift]  # 快捷键修饰键
+  key: space               # 快捷键主键

@@ -1,0 +1,23 @@
+# 简化版依赖 - 只包含核心功能
+# 使用 faster-whisper 替代 openai-whisper，避免编译问题
+
+# Whisper（语音识别核心）- 使用更快且无需编译的版本
+faster-whisper
+requests  # faster-whisper 需要
+
+# 音频处理
+sounddevice
+soundfile
+numpy
+scipy
+
+# macOS 菜单栏应用
+rumps
+pyobjc-framework-Cocoa
+pyobjc-framework-ApplicationServices
+
+# 剪贴板管理
+pyperclip
+
+# 配置文件
+pyyaml
