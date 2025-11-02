@@ -19,3 +19,14 @@ build/
 # 临时文件
 tmp/
 temp/
+
+# Claude Code 配置（本地）
+.claude/
+
+# HuggingFace 缓存
+.cache/
+
+# 音频临时文件
+*.wav
+*.mp3
+*.m4a
